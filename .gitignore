@@ -1,0 +1,9 @@
+# Delivered to every person's repository by wave 0 (setup): what the labs
+# generate, never committed. Add each lab's run outputs, e.g. <lab>/work/.
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+.venv/
+build/
+# Data lives in /home/users/.shared/pub/data/risk-taking-in-financial-markets/, never in the repository.
+*.csv
