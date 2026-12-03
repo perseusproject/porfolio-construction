@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Supply Dilution / Crypto Alpha</title>
+<!-- Written by the notebook (REPORT FIGURES section); missing until it has run -->
+<script src="key_numbers.js"></script>
+<style>
+  @page { size: 1456px 818px; margin: 0; }
+  :root {
+    --bg: #F4F2EC;
+    --ink: #1C2B39;
+    --muted: #5F6B76;
+    --teal: #1F7A6F;
+    --band: #E3ECE8;
+    --red: #A04437;
+    --card: #FFFFFF;
+    --line: #C9CCC8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); }
+  body {
+    font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .slide {
+    width: 1456px; height: 818px;
+    padding: 36px 60px 0 60px;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+    background: var(--bg);
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .kicker {
+    color: var(--teal); font-weight: 700; font-size: 16px;
+    letter-spacing: 0.18em; text-transform: uppercase;
+  }
+  h1 {
+    font-size: 50px; font-weight: 800; letter-spacing: -0.02em;
+    margin-top: 22px; line-height: 1.1;
+  }
+  .lede { font-size: 26px; color: var(--muted); margin-top: 24px; }
+  .label {
+    color: var(--teal); font-weight: 700; font-size: 17px;
+    letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .card { background: var(--card); padding: 28px 26px; }
+  .band { background: var(--band); padding: 22px 30px; }
+  .mono { font-family: "SF Mono", Menlo, Consolas, monospace; }
+  .math { font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", "Times New Roman", serif; }
+  .muted { color: var(--muted); }
+  .footer {
+    position: absolute; left: 60px; right: 60px; bottom: 20px;
+    border-top: 1px solid var(--line); padding-top: 14px;
+    display: flex; justify-content: space-between;
+    font-size: 14px; letter-spacing: 0.1em; color: var(--muted);
+  }
+  /* Figure slot: shows the figure if it exists, a labelled placeholder otherwise */
+  .figure {
+    position: relative; width: 100%;
+    border: 2px dashed #9DB8B1; background: #EEF2EF;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; color: var(--teal); font-size: 15px; line-height: 1.5;
+  }
+  .figure .placeholder { padding: 10px; }
+  .figure .placeholder b { display: block; font-size: 17px; }
+  .figure .placeholder code { font-size: 13px; color: var(--muted); }
+  .figure img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; background: var(--bg);
+  }
+  .figure.filled { border: none; }
+  .fig-title {
+    color: var(--teal); font-weight: 700; font-size: 17px;
+    letter-spacing: 0.04em; text-transform: uppercase;
+    border-bottom: 1.5px solid var(--ink); padding-bottom: 10px; margin-bottom: 0;
+  }
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 30px; }
+  .kpi { background: var(--card); padding: 18px 18px 22px 18px; }
+  .kpi .value { font-size: 44px; font-weight: 800; letter-spacing: -0.02em; }
+  .kpi .name { font-size: 18px; color: var(--muted); margin-top: 6px; }
+  .kpi.teal .value { color: var(--teal); }
+  .kpi.red .value { color: var(--red); }
+  .kpi .value.missing { color: #9DB8B1; }
+  /* Text to write once the results are known */
+  .todo {
+    color: var(--teal); font-style: italic;
+    background: repeating-linear-gradient(90deg, #D7E5E0 0 8px, transparent 8px 12px) bottom / 100% 2px no-repeat;
+  }
+  .takeaway { font-size: 26px; font-weight: 700; color: var(--teal); }
+  .takeaway.red { color: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- ===================================================== 1 / DATA -->
+<section class="slide">
+  <div class="kicker">01 / Data acquisition</div>
+  <h1>Supply implied by market cap</h1>
+
+  <div style="display:grid; grid-template-columns: 415px 1fr; gap: 30px; margin-top: 30px; height: 408px;">
+    <div class="card">
+      <div class="label">Hourly OHLCV + market cap</div>
+      <div style="font-size:33px; font-weight:800; line-height:1.15; margin-top:12px;">Implied circulating supply</div>
+      <div class="math" style="font-size:27px; margin-top:20px;">S<sub>i,t</sub> = MCAP<sub>i,t</sub> / P<sub>i,t−1</sub></div>
+      <div class="muted" style="font-size:19px; margin-top:18px; line-height:1.35;">
+        Market cap is stamped with the previous close: dividing by the same-hour close turns supply into price noise.
+      </div>
+      <div style="font-size:19px; font-weight:700; margin-top:18px; line-height:1.35;">
+        Excluded: DOGE, whose provider supply jumps +10% from Dec 2025.
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+      <div style="display:flex; flex-direction:column;">
+        <div class="fig-title">Example: largest coins</div>
+        <div class="figure" style="flex:1;" data-src="figures/01_supply_rebased.png"
+             data-name="Circulating supply (rebased)"></div>
+      </div>
+      <div style="display:flex; flex-direction:column;">
+        <div class="fig-title">Lead-lag check</div>
+        <div class="figure" style="flex:1;" data-src="figures/01_lead_lag.png"
+             data-name="Supply changes vs returns, by lag"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="band" style="margin-top: 30px;">
+    <div style="display:flex; align-items:center; justify-content:space-between;">
+      <div style="font-size:28px; font-weight:800;">Hour t: market cap</div>
+      <div style="text-align:center; color:var(--teal); font-weight:700; font-size:22px;">
+        ÷ close t−1
+        <div style="width:170px; height:3px; background:var(--teal); margin-top:6px; position:relative;">
+          <div style="position:absolute; right:-2px; top:-5px; border-left:10px solid var(--teal); border-top:6.5px solid transparent; border-bottom:6.5px solid transparent;"></div>
+        </div>
+      </div>
+      <div style="font-size:28px; font-weight:800;">Aligned supply, no price noise</div>
+    </div>
+    <div class="muted" style="font-size:20px; margin-top:12px;">
+      Before alignment, supply changes correlate +0.1 with r<sub>t−1</sub> and −0.1 with r<sub>t</sub>; none with future returns.
+    </div>
+  </div>
+
+  <div class="footer"><span>SUPPLY DILUTION &nbsp;/&nbsp; CRYPTO ALPHA</span><span>1 / 4</span></div>
+</section>
+
+<!-- ===================================================== 2 / ALPHA -->
+<section class="slide">
+  <div class="kicker">02 / Alpha construction</div>
+  <h1>Short the diluters</h1>
+  <div class="lede">Rationale: new supply (emissions, unlocks) is sold by its recipients and dilutes holders.</div>
+
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 32px;">
+    <div class="card">
+      <div class="label">Supply growth</div>
+      <div class="math" style="font-size:38px; margin-top:18px;">D<sub>i</sub> = S̃<sub>i,t</sub> / S̃<sub>i,t−30d</sub> − 1</div>
+      <div class="muted" style="font-size:20px; margin-top:12px;">30-day growth of the cleaned supply</div>
+    </div>
+    <div class="card">
+      <div class="label">Cleaned supply</div>
+      <div class="math" style="font-size:38px; margin-top:18px;">S̃<sub>i,t</sub> = median<sub>7d</sub>(S<sub>i</sub>)<sub>t−24h</sub></div>
+      <div class="muted" style="font-size:20px; margin-top:12px;">Removes price noise and any timing mismatch</div>
+    </div>
+  </div>
+
+  <div class="band" style="margin-top: 22px; padding: 26px 30px;">
+    <div style="display:flex; align-items:baseline; gap: 140px;">
+      <div style="font-size:28px; font-weight:800; color:var(--teal);">Alpha</div>
+      <div class="math" style="font-size:44px; font-weight:700;">s<sub>i</sub> = −rank(D<sub>i</sub>)</div>
+    </div>
+    <div class="muted" style="font-size:20px; margin-top:12px;">High dilution: short &nbsp;│&nbsp; Low dilution: long</div>
+  </div>
+
+  <div class="muted" style="font-size:26px; margin-top:44px;">Net exposure = 0 &nbsp;│&nbsp; Gross exposure = 1</div>
+
+  <div class="footer"><span>SUPPLY DILUTION &nbsp;/&nbsp; CRYPTO ALPHA</span><span>2 / 4</span></div>
+</section>
+
+<!-- ===================================================== 3 / RESULTS -->
+<section class="slide">
+  <div class="kicker">03 / Results</div>
+  <h1><span class="todo">[Headline result in a few words]</span></h1>
+
+  <div class="kpis">
+    <div class="kpi teal"><div class="value" data-key="annual_return">—</div><div class="name">Annualized return</div></div>
+    <div class="kpi"><div class="value" data-key="sharpe">—</div><div class="name">Sharpe ratio</div></div>
+    <div class="kpi"><div class="value" data-key="market_correlation">—</div><div class="name">Market correlation</div></div>
+  </div>
+
+  <div style="display:grid; grid-template-columns: 805px 1fr; gap: 26px; margin-top: 30px;">
+    <div style="display:flex; flex-direction:column; height:330px;">
+      <div class="fig-title">Cumulative performance by lag</div>
+      <div class="figure" style="flex:1;" data-src="figures/03_cumulative_by_lag.png"
+           data-name="Cumulative returns for lags 0 to 12 hours"></div>
+    </div>
+    <div style="display:flex; flex-direction:column; height:330px;">
+      <div class="fig-title">Rolling market exposure</div>
+      <div class="figure" style="height:190px;" data-src="figures/03_rolling_beta.png"
+           data-name="Rolling beta and correlation"></div>
+      <div style="font-size:24px; margin-top:18px; line-height:1.3;" class="muted">
+        <span class="todo">[What the rolling beta shows]</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="takeaway" style="margin-top:16px;"><span class="todo">[Takeaway on robustness across execution lags]</span></div>
+
+  <div class="footer"><span>SUPPLY DILUTION &nbsp;/&nbsp; CRYPTO ALPHA</span><span>3 / 4</span></div>
+</section>
+
+<!-- ===================================================== 4 / LIMITATIONS -->
+<section class="slide">
+  <div class="kicker">04 / Limitations</div>
+  <h1>Only as good as the supply data</h1>
+
+  <div class="kpis" style="margin-top:22px;">
+    <div class="kpi red"><div class="value" data-key="annual_volatility">—</div><div class="name">Annualized volatility</div></div>
+    <div class="kpi red"><div class="value" data-key="max_drawdown">—</div><div class="name">Maximum drawdown</div></div>
+    <div class="kpi red"><div class="value" data-key="peak_rolling_volatility">—</div><div class="name">Peak rolling volatility</div></div>
+  </div>
+
+  <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 26px; margin-top: 22px;">
+    <div style="display:flex; flex-direction:column; height:220px;">
+      <div class="fig-title">Rolling volatility</div>
+      <div class="figure" style="flex:1;" data-src="figures/04_rolling_volatility.png"
+           data-name="Rolling volatility (90 days)"></div>
+    </div>
+    <div style="display:flex; flex-direction:column; height:220px;">
+      <div class="fig-title">Drawdowns</div>
+      <div class="figure" style="flex:1;" data-src="figures/04_drawdowns.png"
+           data-name="Drawdowns"></div>
+    </div>
+  </div>
+
+  <div style="display:grid; grid-template-columns: 890px 1fr; gap: 30px; margin-top: 16px;">
+    <div style="display:flex; flex-direction:column; height:170px;">
+      <div class="fig-title" style="border:none; padding-bottom:6px;">Monthly returns</div>
+      <div class="figure" style="flex:1;" data-src="figures/04_monthly_returns.png"
+           data-name="Monthly returns heat map"></div>
+    </div>
+    <div style="display:flex; flex-direction:column; justify-content:center; gap:12px;">
+      <div class="muted" style="font-size:19px; line-height:1.35;">
+        Market cap is not free float: providers count locked and treasury tokens differently.
+      </div>
+      <div class="takeaway red" style="font-size:22px;"><span class="todo" style="color:var(--red);">[Main risk takeaway]</span></div>
+    </div>
+  </div>
+
+  <div class="footer"><span>SUPPLY DILUTION &nbsp;/&nbsp; CRYPTO ALPHA</span><span>4 / 4</span></div>
+</section>
+
+<script>
+  // Figures: show the image if the notebook produced it, a placeholder otherwise
+  document.querySelectorAll(".figure").forEach(function (slot) {
+    var src = slot.dataset.src;
+    slot.innerHTML =
+      '<div class="placeholder"><b>' + slot.dataset.name + '</b>Figure to add<br><code>' +
+      src + '</code></div>';
+    var img = new Image();
+    img.onload = function () { slot.appendChild(img); slot.classList.add("filled"); };
+    img.src = src;
+  });
+
+  // Key numbers: from key_numbers.js if the notebook produced it
+  var numbers = window.KEY_NUMBERS || {};
+  document.querySelectorAll("[data-key]").forEach(function (el) {
+    var value = numbers[el.dataset.key];
+    if (value !== undefined) { el.textContent = value; } else { el.classList.add("missing"); }
+  });
+</script>
+</body>
+</html>

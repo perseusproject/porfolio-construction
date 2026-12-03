@@ -40,7 +40,7 @@ __all__ = [
     "compute_pnl_statistics", "plot_pnl_lags", "compute_heat_map",
     "compute_rolling_sharpe", "plot_leverage", "plot_turnover",
     "plot_rolling_std", "plot_rolling_beta", "plot_drawdowns",
-    "plot_positions", "compute_weight_dominance", "analyze_alpha",
+    "plot_positions", "plot_monthly_returns", "compute_weight_dominance", "analyze_alpha",
     "assess_parameter_sensitivity",
     "pd", "np", "plt", "display", "PercentFormatter",
 ]
@@ -444,12 +444,84 @@ def compute_weight_dominance(positions, returns):
 # Plots
 # ---------------------------------------------------------------------------
 
+def _save_figure(save_as):
+    """
+    Save the current figure if a file is given (folders are created)
+
+    :param save_as: str or Path, file where the figure is saved, or None
+    """
+
+    if save_as is None:
+        return
+
+    from pathlib import Path
+
+    save_as = Path(save_as)
+    save_as.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(
+        save_as,
+        dpi=200,
+        bbox_inches="tight",
+        facecolor=graph_style["background"],
+    )
+
+
+def plot_monthly_returns(pnl_portfolio, title="a Nice Try", save_as=None):
+    """
+    Display the heat map of the returns per month and per year as a figure
+
+    :param pnl_portfolio: pd.Series of returns of the portfolio considered
+    :param title: str, name of the portfolio for the plot
+    :param save_as: str or Path, file where the figure is saved (optional)
+    """
+
+    # Compute monthly returns
+    heat_map = (1 + pnl_portfolio).groupby(
+        [pnl_portfolio.index.year, pnl_portfolio.index.month]
+    ).prod(min_count=1).unstack() - 1
+    heat_map = heat_map.reindex(columns=range(1, 13))
+
+    # Add yearly returns
+    heat_map[13] = (1 + pnl_portfolio).groupby(
+        pnl_portfolio.index.year).prod(min_count=1) - 1
+
+    # Color scale symmetric around 0, on the monthly returns
+    max_return = heat_map.iloc[:, :12].abs().max().max()
+
+    fig, ax = plt.subplots(figsize=(12, 0.55 * len(heat_map) + 0.9))
+    ax.imshow(
+        heat_map.iloc[:, :12].reindex(columns=range(1, 14)).values,
+        cmap=graph_style["heat_map"],
+        vmin=-max_return,
+        vmax=max_return,
+        aspect="auto",
+    )
+
+    # Write each return
+    for i in range(heat_map.shape[0]):
+        for j in range(heat_map.shape[1]):
+            value = heat_map.iat[i, j]
+            if pd.notna(value):
+                ax.text(j, i, f"{value:+.2%}", ha="center", va="center",
+                        fontsize=9, fontweight="bold" if j == 12 else None)
+
+    ax.set_xticks(range(13), list(calendar.month_abbr)[1:] + ["Year"])
+    ax.set_yticks(range(len(heat_map)), heat_map.index)
+    ax.tick_params(length=0)
+    for spine in ax.spines.values():
+        spine.set_visible(False)
+    ax.set_title(f"Monthly returns of {title}")
+
+    _save_figure(save_as)
+    plt.show()
+
 def plot_pnl_lags(
     positions,
     returns,
     rfr_hourly,
     title="a Nice Try",
     lags=(0, 1, 2, 3, 6, 12),
+    save_as=None,
 ):
     """
     Display the cumulative returns of the positions for different lags
@@ -460,6 +532,7 @@ def plot_pnl_lags(
     :param title: str, name of the portfolio for the plot
     :param lags: list of int, corresponding to the number of hours to
                  reach the positions
+    :param save_as: str or Path, file where the figure is saved (optional)
     """
 
     # Compute p&l and sharpe for different lags
@@ -479,6 +552,7 @@ def plot_pnl_lags(
         logy=True,
         colormap=graph_style["lags"],
     )
+    _save_figure(save_as)
     plt.show()
 
 
@@ -555,13 +629,14 @@ def plot_turnover(positions, title="a Nice Try"):
     plt.show()
 
 
-def plot_rolling_std(pnl_portfolio, window, title="a Nice Try"):
+def plot_rolling_std(pnl_portfolio, window, title="a Nice Try", save_as=None):
     """
     Display the volatility over a rolling window
 
     :param pnl_portfolio: pd.Series of returns of the portfolio considered
     :param window: int, the number of hours of the rolling window
     :param title: str, name of the portfolio for the plot
+    :param save_as: str or Path, file where the figure is saved (optional)
     """
 
     # Compute Annualized Volatility
@@ -576,10 +651,17 @@ def plot_rolling_std(pnl_portfolio, window, title="a Nice Try"):
 
     # Scale in percent
     plt.gca().yaxis.set_major_formatter(PercentFormatter())
+    _save_figure(save_as)
     plt.show()
 
 
-def plot_rolling_beta(pnl_portfolio, pnl_market, window, title="a Nice Try"):
+def plot_rolling_beta(
+    pnl_portfolio,
+    pnl_market,
+    window,
+    title="a Nice Try",
+    save_as=None,
+):
     """
     Display the beta to the market and the correlation with the market
     over a rolling window
@@ -588,6 +670,7 @@ def plot_rolling_beta(pnl_portfolio, pnl_market, window, title="a Nice Try"):
     :param pnl_market: pd.Series of returns of the market portfolio
     :param window: int, the number of hours of the rolling window
     :param title: str, name of the portfolio for the plot
+    :param save_as: str or Path, file where the figure is saved (optional)
     """
 
     rolling_statistics = {}
@@ -608,15 +691,17 @@ def plot_rolling_beta(pnl_portfolio, pnl_market, window, title="a Nice Try"):
     rolling_statistics.resample("24h").last().plot(
         title=f"Rolling beta and correlation to the market of {title}",
     )
+    _save_figure(save_as)
     plt.show()
 
 
-def plot_drawdowns(pnl_portfolio, title="a Nice Try"):
+def plot_drawdowns(pnl_portfolio, title="a Nice Try", save_as=None):
     """
     Display the drawdowns over time
 
     :param pnl_portfolio: pd.Series of returns of the portfolio considered
     :param title: str, name of the portfolio for the plot
+    :param save_as: str or Path, file where the figure is saved (optional)
     """
 
     # Compute cumulative returns
@@ -633,6 +718,7 @@ def plot_drawdowns(pnl_portfolio, title="a Nice Try"):
 
     # Scale in percent
     plt.gca().yaxis.set_major_formatter(PercentFormatter())
+    _save_figure(save_as)
     plt.show()
 
 
