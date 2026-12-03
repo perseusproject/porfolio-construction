@@ -6,4 +6,4 @@ __pycache__/
 .venv/
 build/
 # Data lives in /home/users/.shared/pub/data/risk-taking-in-financial-markets/, never in the repository.
-*.csv
+# *.csv
