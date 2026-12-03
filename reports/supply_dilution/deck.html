@@ -255,14 +255,21 @@
 
 <script>
   // Figures: show the image if the notebook produced it, a placeholder otherwise
+  function fill(slot, img) {
+    slot.innerHTML = "";
+    slot.appendChild(img);
+    slot.classList.add("filled");
+  }
   document.querySelectorAll(".figure").forEach(function (slot) {
     var src = slot.dataset.src;
+    var img = new Image();
+    img.src = src;
+    // Embedded by bundle_deck: shown at once
+    if (src.indexOf("data:") === 0) { fill(slot, img); return; }
     slot.innerHTML =
       '<div class="placeholder"><b>' + slot.dataset.name + '</b>Figure to add<br><code>' +
       src + '</code></div>';
-    var img = new Image();
-    img.onload = function () { slot.appendChild(img); slot.classList.add("filled"); };
-    img.src = src;
+    img.onload = function () { fill(slot, img); };
   });
 
   // Key numbers: from key_numbers.js if the notebook produced it

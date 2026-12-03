@@ -41,7 +41,7 @@ __all__ = [
     "compute_rolling_sharpe", "plot_leverage", "plot_turnover",
     "plot_rolling_std", "plot_rolling_beta", "plot_drawdowns",
     "plot_positions", "plot_monthly_returns", "compute_weight_dominance", "analyze_alpha",
-    "assess_parameter_sensitivity",
+    "assess_parameter_sensitivity", "bundle_deck",
     "pd", "np", "plt", "display", "PercentFormatter",
 ]
 
@@ -896,3 +896,49 @@ def assess_parameter_sensitivity(sharpes):
         axis=None,
         text_color_threshold=0.2,
     )
+
+
+# ---------------------------------------------------------------------------
+# Reports
+# ---------------------------------------------------------------------------
+
+def bundle_deck(report_dir, key_numbers, file_name):
+    """
+    Pack a deck into one self-contained HTML file: figures and key numbers are
+    embedded, so it opens in any browser and prints to PDF (no Chrome needed
+    on the server)
+
+    :param report_dir: str or Path, folder of deck.html and of its figures/
+    :param key_numbers: dict, values shown in the slides' [data-key] fields
+    :param file_name: str, name of the HTML file written in report_dir
+    :return: Path, file written
+    """
+
+    import base64
+    import json
+    import re
+    from pathlib import Path
+
+    report_dir = Path(report_dir)
+    html = (report_dir / "deck.html").read_text(encoding="utf-8")
+
+    # Figures as data URIs; missing ones keep their path and show as placeholders
+    def embed_figure(match):
+        path = report_dir / match.group(1)
+        if not path.exists():
+            return match.group(0)
+        data = base64.b64encode(path.read_bytes()).decode("ascii")
+        return f'data-src="data:image/png;base64,{data}"'
+
+    html = re.sub(r'data-src="([^"]+\.png)"', embed_figure, html)
+
+    # Key numbers inline, in place of the key_numbers.js file
+    html = html.replace(
+        '<script src="key_numbers.js"></script>',
+        f"<script>window.KEY_NUMBERS = {json.dumps(key_numbers)};</script>",
+    )
+
+    output = report_dir / file_name
+    output.write_text(html, encoding="utf-8")
+    return output
+

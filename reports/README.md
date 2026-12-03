@@ -3,16 +3,18 @@
 Each signal deck lives in its own folder (`deck.html`), in the format of the
 Google Trends deck: 4 slides, data / alpha / results / limitations.
 
-1. Run the notebook up to its **REPORT FIGURES** section: it writes
-   `figures/*.png` and `key_numbers.js` next to `deck.html`.
-2. Render the PDF:
-
-   ```bash
-   reports/render_deck.sh reports/supply_dilution
-   ```
-
-   It needs Google Chrome (set `CHROME=/path/to/chrome` elsewhere than macOS),
-   or open `deck.html` in Chrome and print it to PDF, without margins.
+1. Run the notebook to the end. Its **REPORT FIGURES** section writes
+   `figures/*.png` and `key_numbers.js` next to `deck.html`, then packs it all
+   into one self-contained file, `<signal>_crypto_alpha.html` (with
+   `bundle_deck` from `signal_analytics.py`), and shows a link to it.
+2. Download that file (right click > Download in JupyterLab) and open it in
+   Chrome on your computer.
+3. Print it (Ctrl/Cmd + P): destination **Save as PDF**, margins **None**,
+   **Background graphics** ticked. Each slide prints as one 16:9 page.
 
 Figures and numbers not produced yet show as labelled placeholders. Text still
-to write is in teal italics between brackets: edit it in `deck.html`.
+to write is in teal italics between brackets: edit it in `deck.html` before
+running the last cell, so that the packed file carries it.
+
+On a Mac with Chrome, `reports/render_deck.sh reports/supply_dilution` renders
+the PDF directly instead.
