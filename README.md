@@ -15,7 +15,23 @@ cd ~/risk-taking-in-financial-markets && git pull      # later, for what is new
 
 ## Program
 
+## Signals
 
+| File | Content |
+| --- | --- |
+| `signal_analytics.py` | Shared toolkit: style, data loading, portfolio construction and the full analytics used by every signal |
+| `Risk_Taking_in_Financial_Markets_L1.ipynb` | Lecture 1: reversal, momentum, low beta, size, delta size |
+| `Risk_Taking_in_Financial_Markets_L1_corrected.ipynb` | Lecture 1 correction (reference, untouched) |
+| `supply_dilution_signal.ipynb` | Supply dilution (implied circulating supply growth) |
+| `google_trends_signal.ipynb` | Google Trends attention × short-term momentum |
+| `query_google_trends.ipynb` | Downloads `google_trends.csv` (SerpApi key needed) |
+
+Every signal is assessed with `analyze_alpha(..., display_full_analytics=True)`:
+cumulative returns per execution lag, statistics per period (return, sharpe,
+volatility, market correlation, p-value, max drawdown, win rate), monthly heat
+map, rolling sharpe, leverage, turnover, rolling volatility, rolling beta and
+correlation, drawdowns, positions distribution, dominant instrument per month.
+A new signal goes in its own notebook starting with `from signal_analytics import *`.
 
 ## Working on the platform
 
