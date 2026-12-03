@@ -9,7 +9,7 @@ and the signal notebooks), so that every signal is assessed the same way:
     - statistics per period: return, sharpe, volatility, market correlation,
       p-value, max drawdown, win rate
     - monthly / yearly returns heat map
-    - rolling sharpe and sharpe of sharpe
+    - rolling sharpe
     - leverage and turnover
     - rolling volatility, rolling beta and correlation to the market
     - drawdowns
@@ -115,11 +115,18 @@ def set_style():
     plt.rcParams["xtick.color"] = graph_style["blue"]
     plt.rcParams["ytick.color"] = graph_style["blue"]
 
+    # Ten distinct colors, so that each line of a plot can be identified
     plt.rcParams["axes.prop_cycle"] = plt.cycler(color=[
         graph_style["blue"],
         graph_style["sand"],
+        graph_style["red"],
+        "#4F7A5A",  # green
+        "#C27C3A",  # orange
+        "#6E8FC4",  # light blue
+        "#7B4F7E",  # purple
+        "#3E8C8C",  # teal
         graph_style["grey"],
-        graph_style["taupe"],
+        "#D4A5A5",  # pink
     ])
 
     plt.rcParams["axes.spines.top"] = False
@@ -483,7 +490,6 @@ def compute_rolling_sharpe(
 ):
     """
     Compute and display the sharpe ratio over a rolling window
-    and its sharpe of sharpe
 
     :param pnl_portfolio: pd.Series of returns of the portfolio considered
     :param rfr_hourly: float, the hourly risk free rate
@@ -501,13 +507,9 @@ def compute_rolling_sharpe(
         * np.sqrt(24 * 365)
     )
 
-    # Compute sharpe of sharpe
-    sharpe_of_sharpe = round(rolling_sharpe.mean() / rolling_sharpe.std(), 2)
-
     # Display
     rolling_sharpe.resample("24h").last().plot(
-        title=(f"Rolling sharpe of {title}, "
-               f"sharpe of sharpe={sharpe_of_sharpe}"),
+        title=f"Rolling sharpe of {title}",
     )
     plt.show()
 
