@@ -24,7 +24,7 @@ cd ~/risk-taking-in-financial-markets && git pull      # later, for what is new
 | `Risk_Taking_in_Financial_Markets_L1_corrected.ipynb` | Lecture 1 correction (reference, untouched) |
 | `supply_dilution_signal.ipynb` | Supply dilution (implied circulating supply growth) |
 | `google_trends_signal.ipynb` | Google Trends attention × short-term momentum |
-| `combined_alphas_regression.ipynb` | Google Trends + supply dilution + ranked reversal combined by a walk-forward linear regression (`model`: regular, ridge or lasso) |
+| `combined_alphas_regression.ipynb` | Google Trends, supply dilution and the L1 alphas (reversal, momentum, low beta, size, delta size) combined by a walk-forward linear regression (`model`: regular, ridge or lasso; `execution_lag`: 0 or 1) |
 | `query_google_trends.ipynb` | Downloads `google_trends.csv` (SerpApi key needed) |
 
 Every signal is assessed with `analyze_alpha(..., display_full_analytics=True)`:
