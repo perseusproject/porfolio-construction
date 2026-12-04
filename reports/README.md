@@ -1,5 +1,13 @@
 # Reports
 
+**Quickest:** open `<signal>/<signal>_crypto_alpha.pptx` in Google Slides
+(File > Import, or upload it to Drive), then drag in the figures the notebook
+saves in `figures/` (or straight from its outputs) onto the dashed boxes, each
+named after its file. Type the key numbers printed by the notebook over
+`[value]`, and replace the teal text between brackets.
+
+**Or, the HTML deck, filled automatically:**
+
 Each signal deck lives in its own folder (`deck.html`), in the format of the
 Google Trends deck: 4 slides, data / alpha / results / limitations.
 
