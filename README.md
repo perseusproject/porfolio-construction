@@ -25,6 +25,7 @@ cd ~/risk-taking-in-financial-markets && git pull      # later, for what is new
 | `supply_dilution_signal.ipynb` | Supply dilution (implied circulating supply growth) |
 | `google_trends_signal.ipynb` | Google Trends attention × short-term momentum |
 | `combined_alphas_regression.ipynb` | Google Trends, supply dilution, technical indicators, pair trading (`gauthier.py`) and the L1 alphas combined as in the L2 correction: alphas kept on 2024, walk-forward regression refitted monthly on 365 days (`model`: regular, ridge, lasso or elastic net), penalty calibrated on 2025, assessed on 2026-H1; `execution_lag`: 0 or 1 |
+| `signals_neutral_vs_directional.ipynb` | Every signal of the combination traded dollar neutral and directional: sharpe and market correlation at lag 0 and 1, return, volatility, net exposure per period, p&l correlations |
 | `query_google_trends.ipynb` | Downloads `google_trends.csv` (SerpApi key needed) |
 
 Every signal is assessed with `analyze_alpha(..., display_full_analytics=True)`:
