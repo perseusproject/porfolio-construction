@@ -24,6 +24,7 @@ cd ~/risk-taking-in-financial-markets && git pull      # later, for what is new
 | `Risk_Taking_in_Financial_Markets_L1_corrected.ipynb` | Lecture 1 correction (reference, untouched) |
 | `supply_dilution_signal.ipynb` | Supply dilution (implied circulating supply growth) |
 | `google_trends_signal.ipynb` | Google Trends attention × short-term momentum |
+| `fundamental_signals.ipynb` | NVT (market cap over 30-day dollar volume), size, Amihud illiquidity, abnormal volume: full analytics of each on the liquid universe (ADV above 1M USD), sharpe per period and lag on the liquid and full universes, correlations, window sensitivity |
 | `combined_alphas_regression.ipynb` | Google Trends, supply dilution, technical indicators, pair trading (`gauthier.py`) and the L1 alphas combined as in the L2 correction: alphas kept on 2024, walk-forward regression refitted monthly on 365 days (`model`: regular, ridge, lasso or elastic net), penalty calibrated on 2025, assessed on 2026-H1; `execution_lag`: 0 or 1 |
 | `combined_alphas_elastic_net.ipynb` | Every alpha of the repo combined as in the L2 correction: alphas kept on 2024 (positive sharpe), ranked features, elastic net refitted monthly on 365 days (walk-forward), penalization and l1 ratio chosen on 2025, assessed on 2026-H1, without fees and with 2 bips of broker fees |
 | `signals_neutral_vs_directional.ipynb` | Every signal of the combination traded dollar neutral and directional: sharpe and market correlation at lag 0 and 1, return, volatility, net exposure per period, p&l correlations |
