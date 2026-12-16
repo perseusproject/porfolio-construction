@@ -36,7 +36,8 @@ from IPython.display import HTML, display
 __all__ = [
     "DATA_PATH", "RISK_FREE_RATE", "RFR_HOURLY", "ANALYTICS_ROLLING_WINDOW",
     "CAPITAL", "graph_style", "set_style", "load_data", "compute_market_pnl",
-    "alpha_to_positions", "compute_sharpe", "compute_p_value",
+    "alpha_to_positions", "compute_transaction_costs", "compute_pnl",
+    "compute_sharpe", "compute_p_value",
     "compute_pnl_statistics", "plot_pnl_lags", "compute_heat_map",
     "compute_rolling_sharpe", "plot_leverage", "plot_turnover",
     "plot_rolling_std", "plot_rolling_beta", "plot_drawdowns",
@@ -231,6 +232,62 @@ def alpha_to_positions(alpha, ranked=True):
     positions = positions.div(positions.abs().sum(axis=1), axis=0)
 
     return positions
+
+
+def compute_transaction_costs(
+    positions,
+    volume,
+    capital,
+    bips_transaction_cost,
+    bips_market_impact_cost,
+):
+    """
+    Compute the hourly transaction costs of the positions: linear costs
+    and market impact (square root model), as in final_alpha_combination.ipynb
+
+    :param positions: pd.DataFrame, some positions that have been reached
+    :param volume: pd.DataFrame containing volumes of instruments in USD
+    :param capital: float, the capital invested in the strategy in USD
+    :param bips_transaction_cost: float, the transaction costs in bips of the
+                                  traded amount
+    :param bips_market_impact_cost: float, the market impact costs in bips of
+                                    a trade of 1% of the volume
+    """
+
+    # Compute trades
+    trades = positions.fillna(0).diff()
+
+    # Compute linear transaction costs
+    linear_costs = trades.abs().sum(axis=1) * bips_transaction_cost / 10000
+
+    # Percentage of the hourly volume taken by the trades, at most 100%
+    pct_volume = trades.abs() * capital / volume.reindex_like(trades) * 100
+    pct_volume = pct_volume.fillna(100).clip(upper=100)
+
+    # Compute market impact costs with the square root model
+    market_impact_costs = (
+        trades.abs() * bips_market_impact_cost / 10000 * np.sqrt(pct_volume)
+    ).sum(axis=1)
+
+    return linear_costs + market_impact_costs
+
+
+def compute_pnl(positions, returns, costs=None):
+    """
+    Compute the p&l of the positions, net of the costs if given
+
+    :param positions: pd.DataFrame, some positions that have been reached
+    :param returns: pd.DataFrame containing returns of instruments
+    :param costs: pd.Series of hourly transaction costs, or None
+    """
+
+    pnl = positions.shift(1).mul(returns).sum(axis=1, min_count=1)
+    pnl = pnl.reindex(positions.index)
+
+    if costs is not None:
+        pnl = pnl - costs.reindex(pnl.index).fillna(0)
+
+    return pnl
 
 
 # ---------------------------------------------------------------------------
