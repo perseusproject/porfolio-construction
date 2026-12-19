@@ -39,7 +39,7 @@ WINDOWS_DAYS = [1, 2, 3, 7, 14]
 HORIZONS_DAYS = [1, 2, 3, 7, 14]
 
 # Fixed publication delay assumption, not a parameter to optimize.
-LAG_DAYS = 2
+LAG_DAYS = 1
 
 
 def read_active_addresses(csv_path=None):
