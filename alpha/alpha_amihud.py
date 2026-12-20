@@ -9,11 +9,16 @@ Raw, the alpha mostly buys small coins: it holds the size premium too,
 measured by trading activity rather than by market cap. size_neutral=True
 keeps only the illiquidity that size does not explain.
 
+Positions are ranked (proportional to the ranks of the alpha) or directional
+(proportional to the alpha itself, so the distances between coins count).
+
 Usage, in a notebook:
 
     import alpha_amihud
-    positions, (horizon, window_days) = alpha_amihud.build_positions(data, universe)
+    positions, parameters = alpha_amihud.build_positions(data, universe)
 """
+
+from functools import lru_cache
 
 from signal_analytics import (
     BIPS_MARKET_IMPACT_COST,
@@ -34,6 +39,9 @@ HORIZONS = ["1h", "24h"]
 
 # Averaging windows tried, in days
 WINDOWS_DAYS = [7, 14, 30, 60, 90]
+
+# Positions tried: ranked (True) or directional (False)
+RANKINGS = [True, False]
 
 
 def compute_price_impact(close, returns, volume, horizon):
@@ -56,7 +64,8 @@ def compute_price_impact(close, returns, volume, horizon):
 def compute_alpha(price_impact, window_days):
     """
     Amihud illiquidity alpha: log of the average price impact over a window
-    (the log leaves the ranks, hence the positions, unchanged)
+    (the log leaves the ranks unchanged, and tames the skew of the directional
+    positions)
 
     :param price_impact: pd.DataFrame, absolute return per USD traded
     :param window_days: int, days of the average
@@ -89,6 +98,7 @@ def build_positions(
     universe,
     horizon=None,
     window_days=None,
+    ranked=None,
     size_neutral=False,
     capital=CAPITAL,
     bips_transaction_cost=BIPS_TRANSACTION_COST,
@@ -99,12 +109,15 @@ def build_positions(
 ):
     """
     Positions of the Amihud alpha, the matrix that enters the combination:
-    ranked, dollar neutral, leverage of 1, on the universe
+    ranked or directional, dollar neutral, leverage of 1, on the universe
 
     :param data: dict of pd.DataFrame from load_data
     :param universe: pd.DataFrame of booleans, the instruments traded
     :param horizon: str, "1h" or "24h", or None to choose it
     :param window_days: int, days of the average, or None to choose it
+    :param ranked: bool, positions proportional to the ranks of the alpha if
+                   True, to the alpha itself (directional) if False, or None
+                   to choose it
     :param size_neutral: bool, keep only the illiquidity that size does not
                          explain if True, the raw alpha otherwise
     :param capital: float, the capital invested in the strategy in USD
@@ -114,11 +127,14 @@ def build_positions(
     :param design_period: str, the period of the choices
     :param rfr_hourly: float, the hourly risk free rate
     :return: pd.DataFrame of positions on every instrument of data, and the
-             (horizon, window in days) used
+             dict of the parameters used (horizon, window_days, ranked)
     """
 
     close, returns, volume = data["close"], data["returns"], data["volume"]
 
+    # The ranked and directional candidates of an alpha come one after the
+    # other: keep the last alpha rather than computing it twice
+    @lru_cache(maxsize=1)
     def build_alpha(horizon, window_days):
         alpha = compute_alpha(
             compute_price_impact(close, returns, volume, horizon), window_days)
@@ -126,26 +142,29 @@ def build_positions(
             alpha = neutralize_size(alpha, data["market_cap"], universe)
         return alpha
 
-    def positions_of(alpha):
-        positions = alpha_to_positions(alpha.where(universe))
+    def positions_of(alpha, ranked):
+        positions = alpha_to_positions(alpha.where(universe), ranked=ranked)
         return positions.reindex(columns=close.columns)
 
     # Parameters not given: chosen over the design period, on the sharpe net
     # of costs of the alpha as it is traded (raw or size neutral)
     horizons = HORIZONS if horizon is None else [horizon]
     windows = WINDOWS_DAYS if window_days is None else [window_days]
+    rankings = RANKINGS if ranked is None else [ranked]
     candidates = {
-        f"{h} returns, {days}d": (h, days) for h in horizons for days in windows
+        f"{h} returns, {days}d, {'ranked' if r else 'directional'}": (h, days, r)
+        for h in horizons for days in windows for r in rankings
     }
     if len(candidates) > 1:
         best = select_parameter(
             candidates={
-                label: (lambda h=h, days=days: build_alpha(h, days))
-                for label, (h, days) in candidates.items()
+                label: (lambda h=h, days=days, r=r:
+                        positions_of(build_alpha(h, days), r))
+                for label, (h, days, r) in candidates.items()
             },
             family="Amihud Illiquidity",
-            candidate_pnl=lambda alpha: compute_pnl_net_of_costs(
-                positions_of(alpha),
+            candidate_pnl=lambda positions: compute_pnl_net_of_costs(
+                positions,
                 returns,
                 volume,
                 capital,
@@ -158,6 +177,8 @@ def build_positions(
         )
     else:
         best = next(iter(candidates))
-    horizon, window_days = candidates[best]
+    horizon, window_days, ranked = candidates[best]
 
-    return positions_of(build_alpha(horizon, window_days)), (horizon, window_days)
+    parameters = {"horizon": horizon, "window_days": window_days, "ranked": ranked}
+
+    return positions_of(build_alpha(horizon, window_days), ranked), parameters
